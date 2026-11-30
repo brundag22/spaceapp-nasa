@@ -6,7 +6,7 @@ import {
   Heart, HeartPulse, LogOut, MapPin, Menu, Moon, Plus, Radio, Search, Shield, ShieldAlert,
   Siren, Sparkles, Sun, Thermometer, UserRound, Users, Wind, X, Zap,
 } from 'lucide-react';
-import { api, ApiError, formatClock, formatRelative, setCsrfToken, type Alert, type Astronaut, type Marker, type Mode, type Severity, type User, type VitalReading } from './api';
+import { api, ApiError, formatClock, formatRelative, setCsrfToken, webSocketUrl, type Alert, type Astronaut, type Marker, type Mode, type Severity, type User, type VitalReading } from './api';
 import { AnatomyMap, ZONES } from './AnatomyMap';
 import { LoginView } from './LoginView';
 import { TelemetryChart } from './TelemetryChart';
@@ -168,9 +168,8 @@ export function App() {
     }).catch((error) => {
       if (alive) showToast('Telemetry unavailable', error instanceof Error ? error.message : 'Reconnect and try again.', 'error');
     });
-    const socketProtocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
     const client = new Client({
-      brokerURL: `${socketProtocol}//${window.location.host}/ws`,
+      brokerURL: webSocketUrl('/ws'),
       reconnectDelay: 2400,
       heartbeatIncoming: 0,
       heartbeatOutgoing: 0,

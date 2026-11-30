@@ -46,6 +46,12 @@ NODE_ENV=production PORT=3000 npm start # serve the built UI and API, with DATAB
 
 The production Dockerfile installs from the committed npm lockfile, builds the client and server, then serves both from the Node listener. `PORT` is honored (default `3000`). Readiness is `GET /_app/health`, an unauthenticated JSON response. The database-backed scheduler takes a MySQL advisory lock so overlapping application processes do not each start a telemetry writer. Scenario readings derive from a stable seeded baseline, so returning to `NORMAL` clears the preset’s synthetic extremes.
 
+## GitHub Pages and full-stack deployment
+
+GitHub Pages can host the Vite client, but it cannot run the Node API, MySQL database, or authenticated WebSocket stream. The `spaceapp-nasa` Pages URL must therefore be paired with a separately hosted instance of the Docker application. Deploy the repository’s `Dockerfile` to a container host with a reachable MySQL database, set `DATABASE_URL`, `NODE_ENV=production`, `PORT`, and `APP_ORIGINS=https://brundag22.github.io`, then verify `GET /_app/health` returns HTTP 200. The backend must be served over HTTPS so the `astrocare_session` cookie can be sent cross-origin.
+
+In the GitHub repository, create a **repository variable** named `API_ORIGIN` containing the backend’s public origin, for example `https://api.example.com` without a trailing slash. The Pages workflow passes that value to Vite as `VITE_API_ORIGIN`; it is intentionally a variable rather than a secret because it is embedded in the public browser bundle. Re-run the Pages workflow after setting it. Local and same-origin production deployments continue to work when `VITE_API_ORIGIN` is empty.
+
 ## Data, security, and system integration
 
 The SQL migration defines normalized, indexed tables for users/roles, crew and missions, vital signs, simulator state, alerts, anatomy markers, emergency events, medical history, notifications, and sessions. Seed passwords are BCrypt-hashed; seed insertion is idempotent and does not replace later crew edits. `DATABASE_URL` is read only by the server at runtime and is never bundled into the browser.

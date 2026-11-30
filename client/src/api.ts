@@ -68,6 +68,19 @@ export interface Marker {
 let csrfToken = '';
 export function setCsrfToken(token: string) { csrfToken = token; }
 
+// GitHub Pages serves only the client. In production, set VITE_API_ORIGIN to
+// the public HTTPS origin of the Node API; an empty value keeps local and
+// same-origin deployments working as before.
+export const apiOrigin = (import.meta.env.VITE_API_ORIGIN ?? '').replace(/\/+$/, '');
+export function apiUrl(path: string): string { return `${apiOrigin}${path}`; }
+export function webSocketUrl(path: string): string {
+  if (!apiOrigin) return path;
+  const origin = new URL(apiOrigin);
+  origin.protocol = origin.protocol === 'https:' ? 'wss:' : 'ws:';
+  origin.pathname = `${origin.pathname.replace(/\/+$/, '')}${path}`;
+  return origin.toString();
+}
+
 export class ApiError extends Error {
   constructor(message: string, public status: number, public code?: string) {
     super(message);
@@ -80,7 +93,7 @@ export async function api<T>(path: string, options: RequestInit = {}): Promise<T
   if (csrfToken && options.method && !['GET', 'HEAD', 'OPTIONS'].includes(options.method.toUpperCase())) {
     headers.set('X-CSRF-Token', csrfToken);
   }
-  const response = await fetch(path, { ...options, headers, credentials: 'include' });
+  const response = await fetch(apiUrl(path), { ...options, headers, credentials: 'include' });
   if (!response.ok) {
     const payload = await response.json().catch(() => ({})) as { error?: string; code?: string };
     throw new ApiError(payload.error ?? `Request failed (${response.status})`, response.status, payload.code);

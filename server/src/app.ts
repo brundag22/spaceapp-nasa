@@ -16,6 +16,26 @@ export function createApp() {
   const app = express();
   app.set('trust proxy', 1);
   app.disable('x-powered-by');
+  const allowedOrigins = new Set((process.env.APP_ORIGINS ?? '')
+    .split(',')
+    .map((origin) => origin.trim().replace(/\/+$/, ''))
+    .filter(Boolean));
+  app.use((req, res, next) => {
+    const origin = req.header('origin');
+    const isAllowed = Boolean(origin && allowedOrigins.has(origin));
+    if (isAllowed) {
+      res.setHeader('Access-Control-Allow-Origin', origin as string);
+      res.setHeader('Access-Control-Allow-Credentials', 'true');
+      res.setHeader('Access-Control-Allow-Headers', 'Content-Type, X-CSRF-Token');
+      res.setHeader('Access-Control-Allow-Methods', 'GET,HEAD,POST,PATCH,OPTIONS');
+      res.setHeader('Vary', 'Origin');
+    }
+    if (req.method === 'OPTIONS' && origin) {
+      res.sendStatus(isAllowed ? 204 : 403);
+      return;
+    }
+    next();
+  });
   app.use(helmet({
     xFrameOptions: false,
     contentSecurityPolicy: {
